@@ -1,0 +1,21 @@
+principals:
+  - id: admin
+    kind: service
+    label: "Full-access admin"
+    scopes: ["*"]
+
+  - id: loadtest
+    kind: service
+    label: "Load testing client"
+    scopes:
+      - "llm:invoke"
+
+  - id: ci
+    kind: service
+    label: "CI smoke tests"
+    scopes:
+      - "llm:invoke"
+      - "agent:read"
+      - "agent:register"
+      - "agent:invoke:*"
+      - "provider:manage"

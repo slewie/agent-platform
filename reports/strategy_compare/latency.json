@@ -1,0 +1,37 @@
+{
+  "total": 448,
+  "success": 394,
+  "errors": 54,
+  "duration_s": 97.829,
+  "throughput_rps": 4.58,
+  "latency": {
+    "p50": 30.388,
+    "p95": 65.87,
+    "p99": 77.633,
+    "avg": 33.084,
+    "max": 82.779
+  },
+  "per_model": {
+    "minimax/minimax-m2.5": {
+      "total": 158,
+      "ok": 158,
+      "avg_latency": 37.216
+    },
+    "deepseek-chat": {
+      "total": 143,
+      "ok": 107,
+      "avg_latency": 30.308
+    },
+    "GigaChat": {
+      "total": 147,
+      "ok": 129,
+      "avg_latency": 30.325
+    }
+  },
+  "status_codes": {
+    "200": 394,
+    "0": 14,
+    "402": 34,
+    "502": 6
+  }
+}

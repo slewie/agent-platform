@@ -1,0 +1,70 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "id": 1,
+      "title": "Guardrail hits (rate/1m) by rule",
+      "targets": [{
+        "expr": "sum by (rule_id, action, direction) (rate(llm_proxy_guardrail_hits_total[1m]))",
+        "legendFormat": "{{rule_id}} {{direction}}"
+      }],
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "id": 2,
+      "title": "Auth failures (rate/1m) by reason",
+      "targets": [{
+        "expr": "sum by (reason) (rate(llm_proxy_auth_failures_total[1m]))",
+        "legendFormat": "{{reason}}"
+      }],
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"min": 0, "max": 2, "mappings": [
+        {"type": "value", "options": {"0": {"text": "closed"}}},
+        {"type": "value", "options": {"1": {"text": "half-open"}}},
+        {"type": "value", "options": {"2": {"text": "OPEN"}}}
+      ]}},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "id": 3,
+      "title": "Provider circuit state",
+      "targets": [{
+        "expr": "llm_proxy_provider_circuit_state",
+        "legendFormat": "{{provider}}"
+      }],
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "id": 4,
+      "title": "Guardrail latency p95",
+      "targets": [{
+        "expr": "histogram_quantile(0.95, rate(llm_proxy_guardrail_latency_seconds_bucket[5m]))",
+        "legendFormat": "p95"
+      }],
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "tags": ["level3"],
+  "time": {"from": "now-30m", "to": "now"},
+  "title": "Level 3 — Guardrails, Auth, Resilience",
+  "uid": "level3",
+  "version": 1
+}

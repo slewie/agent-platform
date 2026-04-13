@@ -1,0 +1,51 @@
+{
+  "title": "LLM Proxy — Level 2",
+  "uid": "llm-proxy-level2",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "10s",
+  "time": {"from": "now-30m", "to": "now"},
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "TTFT p95 (s)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(llm_proxy_ttft_seconds_bucket[5m])) by (le, provider))", "legendFormat": "{{provider}}"}]
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "TPOT p95 (s)",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(llm_proxy_tpot_seconds_bucket[5m])) by (le, provider))", "legendFormat": "{{provider}}"}]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Tokens/sec (in + out)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "targets": [
+        {"expr": "sum by(provider) (rate(llm_proxy_input_tokens_total[1m]))", "legendFormat": "{{provider}} in"},
+        {"expr": "sum by(provider) (rate(llm_proxy_output_tokens_total[1m]))", "legendFormat": "{{provider}} out"}
+      ]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Cost USD / min",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "targets": [{"expr": "sum by(model, provider) (rate(llm_proxy_request_cost_usd_total[1m]) * 60)", "legendFormat": "{{model}} / {{provider}}"}]
+    },
+    {
+      "id": 5, "type": "stat", "title": "Provider circuit state",
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 16},
+      "fieldConfig": {"defaults": {"mappings": [
+        {"type": "value", "options": {"0": {"text": "CLOSED", "color": "green"}, "1": {"text": "HALF_OPEN", "color": "yellow"}, "2": {"text": "OPEN", "color": "red"}}}
+      ]}},
+      "targets": [{"expr": "llm_proxy_provider_circuit_state", "legendFormat": "{{provider}}"}]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "EWMA latency (s)",
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 16},
+      "targets": [{"expr": "llm_proxy_provider_latency_ewma_seconds", "legendFormat": "{{provider}}"}]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Agent invocations",
+      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 22},
+      "targets": [{"expr": "sum by(agent_id, status) (rate(llm_proxy_agent_invocations_total[5m]))", "legendFormat": "{{agent_id}} {{status}}"}]
+    }
+  ]
+}

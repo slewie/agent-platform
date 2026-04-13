@@ -1,0 +1,12 @@
+# Параметры guardrail-движка.
+# Правила жёстко зашиты в proxy/app/guardrails/rules.py (детерминированные regex).
+# Здесь можно отключить отдельные id, если создаются ложные срабатывания,
+# и подкрутить лимиты.
+
+disabled_rules: []
+# напр.:
+#   - pi_roleplay_override
+#   - sec_credit_card
+
+max_input_chars: 32000
+max_messages: 64

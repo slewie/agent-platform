@@ -1,0 +1,167 @@
+services:
+  proxy:
+    build: ./proxy
+    container_name: llm-proxy
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./config/balancer_config.yaml:/app/config/balancer_config.yaml:ro
+      - ./config/auth.yaml:/app/config/auth.yaml:ro
+      - ./config/guardrails.yaml:/app/config/guardrails.yaml:ro
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=llm-proxy
+      - BALANCER_CONFIG_PATH=/app/config/balancer_config.yaml
+      - AUTH_CONFIG_PATH=/app/config/auth.yaml
+      - GUARDRAILS_CONFIG_PATH=/app/config/guardrails.yaml
+      - BALANCER_STRATEGY=${BALANCER_STRATEGY:-health}
+      - HEALTH_CHECK_ENABLED=1
+      - HEALTH_CHECK_INTERVAL_S=15
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - MLFLOW_EXPERIMENT=llm-proxy
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - GIGACHAT_API_KEY=${GIGACHAT_API_KEY:-}
+    depends_on:
+      otel-collector:
+        condition: service_started
+      mlflow:
+        condition: service_started
+      mock-llm-1:
+        condition: service_healthy
+      mock-llm-2:
+        condition: service_healthy
+      mock-llm-3:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  mock-llm-1:
+    build: ./mock_llm
+    container_name: mock-llm-1
+    ports:
+      - "8011:8001"   # для /admin/chaos из scripts/run_load_suite.sh
+    environment:
+      - INSTANCE_NAME=mock-llm-1
+      - MOCK_MODEL_NAME=minimax/minimax-m2.5
+      - MOCK_MIN_LATENCY_MS=200
+      - MOCK_MAX_LATENCY_MS=600
+      - MOCK_RESPONSE_TOKENS=30
+      - MOCK_ERROR_RATE=0.0
+      - MOCK_TOKEN_DELAY_MS=50
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=mock-llm-1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  mock-llm-2:
+    build: ./mock_llm
+    container_name: mock-llm-2
+    environment:
+      - INSTANCE_NAME=mock-llm-2
+      - MOCK_MODEL_NAME=deepseek-chat
+      - MOCK_MIN_LATENCY_MS=300
+      - MOCK_MAX_LATENCY_MS=800
+      - MOCK_RESPONSE_TOKENS=40
+      - MOCK_ERROR_RATE=0.05
+      - MOCK_TOKEN_DELAY_MS=60
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=mock-llm-2
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  mock-llm-3:
+    build: ./mock_llm
+    container_name: mock-llm-3
+    environment:
+      - INSTANCE_NAME=mock-llm-3
+      - MOCK_MODEL_NAME=GigaChat
+      - MOCK_MIN_LATENCY_MS=100
+      - MOCK_MAX_LATENCY_MS=400
+      - MOCK_RESPONSE_TOKENS=20
+      - MOCK_ERROR_RATE=0.1
+      - MOCK_TOKEN_DELAY_MS=40
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=mock-llm-3
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.96.0
+    container_name: otel-collector
+    volumes:
+      - ./config/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "8889:8889"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.50.0
+    container_name: prometheus
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - otel-collector
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.3.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.14.3
+    container_name: mlflow
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root /mlflow/artifacts
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  mlflow_data:
